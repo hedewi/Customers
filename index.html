@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>صفحة العملاء - التنبيهات</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f4f6f8;
+      color: #222;
+      min-height: 100vh;
+    }
+
+    /* الصفحة الرئيسية */
+    .home-page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .home-header {
+      background: #ffffff;
+      padding: 18px 22px;
+      border-radius: 14px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .home-header h1 {
+      font-size: 22px;
+      color: #e65100;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: #e65100;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #eceff1;
+      color: #333;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .home-card {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+      line-height: 1.8;
+    }
+
+    .home-card h2 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    /* نافذة التنبيهات البرتقالية */
+    .alert-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+
+    .alert-box {
+      background: #e65100;
+      color: #fff;
+      width: 100%;
+      max-width: 420px;
+      padding: 26px 20px;
+      border-radius: 14px;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 14px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      text-align: right;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.6;
+      cursor: pointer;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .alert-item:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .alert-item input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      margin-top: 4px;
+      cursor: pointer;
+      accent-color: #2e7d32;
+      flex-shrink: 0;
+    }
+
+    .alert-item.removing {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+
+    .alert-btn {
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 12px 48px;
+      border-radius: 30px;
+      font-size: 19px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .alert-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- الصفحة الرئيسية -->
+  <div id="homePage" class="home-page">
+    <div class="home-header">
+      <h1>الصفحة الرئيسية - العملاء</h1>
+      <div class="header-actions">
+        <button class="btn-primary" onclick="openAlertsManual()">التنبيهات</button>
+        <button class="btn-secondary" onclick="testNewAlert()">تجربة تنبيه جديد</button>
+        <button class="btn-secondary" onclick="resetAlerts()">إعادة ضبط التنبيهات</button>
+      </div>
+    </div>
+
+    <div class="home-card">
+      <h2>مرحباً بك في الصفحة الرئيسية</h2>
+      <p>
+        بعد الضغط على زر <strong>«انتبه»</strong> يتم إغلاق نافذة التنبيهات والانتقال مباشرة إلى الصفحة الرئيسية دون توقف أو شاشة بيضاء.
+      </p>
+      <p style="margin-top: 10px;">
+        يتم تشغيل التنبيه الصوتي تلقائياً عند فتح الصفحة وعند إضافة أي تنبيه جديد.
+      </p>
+    </div>
+  </div>
+
+  <!-- نافذة التنبيهات الثابتة -->
+  <div id="alertOverlay" class="alert-overlay" style="display: none;">
+    <div class="alert-box">
+      <div id="alertsList"></div>
+      <button id="closeAlertBtn" class="alert-btn" onclick="closeAlertAndGoHome()">انتبه</button>
+    </div>
+  </div>
+
+  <script>
+    // التنبيهات الثابتة (كل تنبيه له id مختلف)
+    const fixedAlerts = [
+      { id: 1, text: "الراجل بياخد لبانتيل 300 بالليل سال على زوفيراكس كريم قلت له ناقص" },
+      { id: 2, text: "اللي سال على ريتا بيبد اتصلوا بيه قولوا له مش موجوده" },
+      { id: 3, text: "بعت ل ياسر غلاب يا محمد" }
+    ];
+
+    // قراءة التنبيهات المحذوفة ومعرفات التنبيهات التي تم تشغيل صوتها
+    let dismissedAlerts = JSON.parse(localStorage.getItem("dismissedAlerts")) || [];
+    let notifiedAlertIds = JSON.parse(localStorage.getItem("notifiedAlertIds")) || [];
+
+    // تشغيل نغمة تنبيه صوتية بدون الحاجة لملف صوتي خارجي
+    function playAlertSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // نغمتان متتاليتان واضحتان للتنبيه
+        const notes = [880, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.18 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.16);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + idx * 0.18);
+          osc.stop(now + idx * 0.18 + 0.17);
+        });
+      } catch (e) {
+        // المتصفح قد يمنع الصوت التلقائي قبل أول تفاعل للمستخدم
+      }
+    }
+
+    // إعادة تشغيل الصوت عند أول نقرة في الصفحة إذا كان المتصفح قد علّق الصوت التلقائي
+    document.addEventListener("pointerdown", function unlockAudioOnce() {
+      const remaining = fixedAlerts.filter(a => !dismissedAlerts.includes(a.id));
+      if (remaining.length > 0 && document.getElementById("alertOverlay").style.display === "flex") {
+        playAlertSound();
+      }
+      document.removeEventListener("pointerdown", unlockAudioOnce);
+    }, { once: true });
+
+    function getRemainingAlerts() {
+      return fixedAlerts.filter(a => !dismissedAlerts.includes(a.id));
+    }
+
+    function renderAlerts({ playSoundIfNew = false } = {}) {
+      const container = document.getElementById("alertsList");
+      const overlay = document.getElementById("alertOverlay");
+      const homePage = document.getElementById("homePage");
+      container.innerHTML = "";
+
+      const remaining = getRemainingAlerts();
+
+      if (remaining.length === 0) {
+        overlay.style.display = "none";
+        homePage.style.display = "block";
+        return;
+      }
+
+      // التحقق من وجود تنبيهات جديدة لم يُشغّل لها الصوت بعد
+      const hasNewAlert = remaining.some(a => !notifiedAlertIds.includes(a.id));
+
+      remaining.forEach(alert => {
+        const label = document.createElement("label");
+        label.className = "alert-item";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.onchange = () => removeAlert(alert.id, label);
+
+        const span = document.createElement("span");
+        span.textContent = alert.text;
+
+        label.appendChild(checkbox);
+        label.appendChild(span);
+        container.appendChild(label);
+      });
+
+      overlay.style.display = "flex";
+
+      if (playSoundIfNew && hasNewAlert) {
+        playAlertSound();
+        remaining.forEach(a => {
+          if (!notifiedAlertIds.includes(a.id)) {
+            notifiedAlertIds.push(a.id);
+          }
+        });
+        localStorage.setItem("notifiedAlertIds", JSON.stringify(notifiedAlertIds));
+      }
+    }
+
+    function removeAlert(id, element) {
+      element.classList.add("removing");
+
+      setTimeout(() => {
+        if (!dismissedAlerts.includes(id)) {
+          dismissedAlerts.push(id);
+          localStorage.setItem("dismissedAlerts", JSON.stringify(dismissedAlerts));
+        }
+        renderAlerts({ playSoundIfNew: false });
+      }, 300);
+    }
+
+    // عند الضغط على زر "انتبه": إغلاق التنبيه والدخول مباشرة على الصفحة الرئيسية
+    function closeAlertAndGoHome() {
+      document.getElementById("alertOverlay").style.display = "none";
+      document.getElementById("homePage").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openAlertsManual() {
+      const remaining = getRemainingAlerts();
+      if (remaining.length > 0) {
+        playAlertSound();
+        renderAlerts({ playSoundIfNew: false });
+      } else {
+        alert("لا توجد تنبيهات متبقية حالياً.");
+      }
+    }
+
+    // دالة لإضافة تنبيه جديد وتشغيل الصوت فوراً عند ظهوره
+    function addNewAlert(text) {
+      const nextId = fixedAlerts.length > 0 ? Math.max(...fixedAlerts.map(a => a.id)) + 1 : 1;
+      fixedAlerts.push({ id: nextId, text });
+      playAlertSound();
+      if (!notifiedAlertIds.includes(nextId)) {
+        notifiedAlertIds.push(nextId);
+        localStorage.setItem("notifiedAlertIds", JSON.stringify(notifiedAlertIds));
+      }
+      renderAlerts({ playSoundIfNew: false });
+    }
+
+    function testNewAlert() {
+      addNewAlert("تنبيه جديد: عميل يطلب مراجعة الطلب الآن");
+    }
+
+    function resetAlerts() {
+      localStorage.removeItem("dismissedAlerts");
+      localStorage.removeItem("notifiedAlertIds");
+      dismissedAlerts = [];
+      notifiedAlertIds = [];
+      renderAlerts({ playSoundIfNew: true });
+    }
+
+    // تشغيل العرض والصوت عند فتح الصفحة
+    window.addEventListener("DOMContentLoaded", () => {
+      renderAlerts({ playSoundIfNew: true });
+    });
+  </script>
+</body>
+</html>
