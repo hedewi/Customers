@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>التنبيهات الثابتة</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f4f4f4;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .main-content {
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      max-width: 500px;
+      width: 100%;
+    }
+
+    .main-content h1 {
+      margin-bottom: 12px;
+      color: #e65100;
+    }
+
+    .reopen-btn {
+      margin-top: 20px;
+      background: #e65100;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 25px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .reset-btn {
+      margin-top: 10px;
+      background: #666;
+      color: #fff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 25px;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    /* نافذة التنبيهات البرتقالية */
+    .alert-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+
+    .alert-box {
+      background: #e65100;
+      color: #fff;
+      width: 100%;
+      max-width: 420px;
+      padding: 26px 20px;
+      border-radius: 14px;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 14px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      text-align: right;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.6;
+      cursor: pointer;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .alert-item:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .alert-item input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      margin-top: 4px;
+      cursor: pointer;
+      accent-color: #2e7d32;
+      flex-shrink: 0;
+    }
+
+    .alert-item.removing {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+
+    .alert-btn {
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 12px 48px;
+      border-radius: 30px;
+      font-size: 19px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .alert-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- محتوى الصفحة الرئيسي (تقدر تستبدله بمحتوى موقعك) -->
+  <div class="main-content">
+    <h1>صفحة العملاء</h1>
+    <p>عند فتح الصفحة ستظهر التنبيهات الثابتة، وبمجرد تحديد علامة الصح جنب أي تنبيه يتم حذفه تلقائياً من القائمة.</p>
+    <button class="reopen-btn" onclick="openAlerts()">عرض التنبيهات المتبقية</button>
+    <br>
+    <button class="reset-btn" onclick="resetAlerts()">إعادة إظهار جميع التنبيهات</button>
+  </div>
+
+  <!-- نافذة التنبيهات الثابتة -->
+  <div id="alertOverlay" class="alert-overlay">
+    <div class="alert-box">
+      <div id="alertsList"></div>
+      <button id="closeAlertBtn" class="alert-btn" onclick="closeAlert()">انتبه</button>
+    </div>
+  </div>
+
+  <script>
+    // ضيف أو عدّل التنبيهات الثابتة هنا (كل تنبيه لازم يكون له id مختلف)
+    const fixedAlerts = [
+      { id: 1, text: "الراجل بياخد لبانتيل 300 بالليل سال على زوفيراكس كريم قلت له ناقص" },
+      { id: 2, text: "اللي سال على ريتا بيبد اتصلوا بيه قولوا له مش موجوده" },
+      { id: 3, text: "بعت ل ياسر غلاب يا محمد" }
+    ];
+
+    // قراءة التنبيهات المحذوفة من ذاكرة المتصفح
+    let dismissedAlerts = JSON.parse(localStorage.getItem("dismissedAlerts")) || [];
+
+    function renderAlerts() {
+      const container = document.getElementById("alertsList");
+      const overlay = document.getElementById("alertOverlay");
+      container.innerHTML = "";
+
+      // تصفية التنبيهات اللي لسه ماتعلمش عليها
+      const remaining = fixedAlerts.filter(a => !dismissedAlerts.includes(a.id));
+
+      // لو مفيش تنبيهات متبقية، اقفل النافذة تلقائياً
+      if (remaining.length === 0) {
+        overlay.style.display = "none";
+        return;
+      }
+
+      remaining.forEach(alert => {
+        const label = document.createElement("label");
+        label.className = "alert-item";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.onchange = () => removeAlert(alert.id, label);
+
+        const span = document.createElement("span");
+        span.textContent = alert.text;
+
+        label.appendChild(checkbox);
+        label.appendChild(span);
+        container.appendChild(label);
+      });
+    }
+
+    function removeAlert(id, element) {
+      // حركة اختفاء ناعمة قبل الحذف
+      element.classList.add("removing");
+
+      setTimeout(() => {
+        dismissedAlerts.push(id);
+        localStorage.setItem("dismissedAlerts", JSON.stringify(dismissedAlerts));
+        renderAlerts();
+      }, 300);
+    }
+
+    function closeAlert() {
+      document.getElementById("alertOverlay").style.display = "none";
+    }
+
+    function openAlerts() {
+      const remaining = fixedAlerts.filter(a => !dismissedAlerts.includes(a.id));
+      if (remaining.length > 0) {
+        renderAlerts();
+        document.getElementById("alertOverlay").style.display = "flex";
+      } else {
+        alert("لا توجد تنبيهات متبقية حالياً.");
+      }
+    }
+
+    function resetAlerts() {
+      localStorage.removeItem("dismissedAlerts");
+      dismissedAlerts = [];
+      renderAlerts();
+      document.getElementById("alertOverlay").style.display = "flex";
+    }
+
+    // تشغيل العرض عند فتح الصفحة
+    renderAlerts();
+  </script>
+</body>
+</html>
