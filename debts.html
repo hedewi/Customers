@@ -303,23 +303,34 @@ $('gS').onclick=async()=>{const d=$('dPick'),k=$('gK').value.trim();if(!/^[\w.-]
   $('gS').disabled=false};
 const G='https://generativelanguage.googleapis.com/v1beta/',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite'];
 const ASK=`الصور دي لشاشة برنامج صيدلية اسمها "استلام مدفوعات لمبيعات محفوظة". اقرا كل صفوف الجدول الأمامي بس (اللي فيه أعمدة: كود، الاسم، المجموع، خصم، بعد الخصم، المدفوع بواسطة العميل، الباقي، التاريخ، الوقت)، بما فيها الصف الأصفر، وتجاهل أي جدول تاني ظاهر ورا النافذة. التاريخ مكتوب يوم/شهر/سنة. اقرا الأرقام رقم رقم بدقة وانقل الاسم زي ما هو مكتوب من غير تصحيح. لو صف مقصوص أو فيه خانة مش مقروءة، اكتبه برضه وحط null في الخانة اللي مش واضحة (حتى لو الكود)، وماتسيبش أي صف.
-رد بـ JSON array بس، كل صف: {"code":"1161752","name":"مثال","total":214.2,"paid":200,"rest":14.2,"date":"2026-10-26","time":"23:25"} حيث total هو "بعد الخصم". لو مفيش جدول رد [].`;
+رد بـ JSON array بس من غير مسافات زيادة، كل صف array بالترتيب ده: [كود، الاسم، بعد الخصم، المدفوع، الباقي، التاريخ، الوقت]. مثال: [["1161752","مثال",214.2,200,14.2,"2026-10-26","23:25"]]. لو مفيش جدول رد [].`;
 const why={key:'Google رفضت المفتاح. افتح «خيارات تانية» وغيّره',limit:'خلص الحد المجاني من Google دلوقتي، جرّب بعد شوية',busy:'Google مشغولة، جرّب بعد شوية',net:'النت قطع، جرّب تاني',img:'فيه صورة مش بتفتح، جرّب JPG أو سكرين شوت',odd:'رد القراءة مش مفهوم، جرّب تاني'};
 // بيصغّر الصورة الكبيرة قبل الإرسال
-async function small(f){let b;try{b=await createImageBitmap(f)}catch(e){throw 'img'}const k=Math.min(1,3000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
-  const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!o)throw 'img';return new Promise((r,x)=>{const d=new FileReader();d.onload=()=>r(d.result.split(',')[1]);d.onerror=()=>x('img');d.readAsDataURL(o)})}
-async function readOne(f,signal){const data=await small(f),body=JSON.stringify({contents:[{role:'user',parts:[{text:ASK},{inline_data:{mime_type:'image/jpeg',data}}]}],generationConfig:{responseMimeType:'application/json'}});let last='busy';
-  for(const mo of MODELS){let x;try{x=await fetch(G+'models/'+mo+':generateContent',{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':gkey},body})}catch(e){throw 'net'}
-    if(!x.ok){const t=await x.text().catch(()=>'');if(x.status==401||x.status==403||x.status==400&&/API.?key/i.test(t))throw 'key';last=x.status==429?'limit':'busy';continue}
-    let j;try{j=await x.json()}catch(e){throw 'net'}const c=j.candidates?.[0],t=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
-    if(c?.finishReason&&c.finishReason!='STOP'){last='odd';continue} // رد مقطوع معناه صفوف ناقصة
-    try{const a=JSON.parse(t.replace(/^\s*```(?:json)?|```\s*$/g,''));if(Array.isArray(a)&&a.every(r=>r&&typeof r=='object'))return a}catch(e){}last='odd'}
-  throw last}
+async function small(f){let b;try{b=await createImageBitmap(f)}catch(e){throw 'img'}const k=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);b.close();
+  const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(!o)throw 'img';return new Promise((r,x)=>{const d=new FileReader();d.onload=()=>r(d.result.split(',')[1]);d.onerror=()=>x('img');d.readAsDataURL(o)})}
+const row=x=>Array.isArray(x)?{code:x[0],name:x[1],total:x[2],paid:x[3],rest:x[4],date:x[5],time:x[6]}:x;
+async function askOne(mo,body,signal){let x;try{x=await fetch(G+'models/'+mo+':generateContent',{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':gkey},body})}catch(e){throw 'net'}
+  if(!x.ok){const t=await x.text().catch(()=>'');throw x.status==401||x.status==403||x.status==400&&/API.?key/i.test(t)?'key':x.status==429?'limit':'busy'}
+  let j;try{j=await x.json()}catch(e){throw 'net'}const c=j.candidates?.[0],t=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+  if(c?.finishReason&&c.finishReason!='STOP')throw 'odd'; // رد مقطوع معناه صفوف ناقصة
+  let a;try{a=JSON.parse(t.replace(/^\s*```(?:json)?|```\s*$/g,''))}catch(e){throw 'odd'}if(!Array.isArray(a)||!a.every(r=>r&&typeof r=='object'))throw 'odd';return a.map(row)}
+// بيسأل أول موديل، ولو اتأخر 10 ثواني أو رفض بيسأل اللي بعده معاه، وأول رد سليم هو اللي بيتاخد
+const SLOW=10000,STOP=45000;
+function race(body,signal){return new Promise((ok,no)=>{const ctls=[];let i=0,run=0,end=false,last='busy',tm;
+  const fin=(f,v)=>{if(end)return;end=true;clearTimeout(tm);clearTimeout(all);signal.removeEventListener('abort',ab);ctls.forEach(c=>c.abort());f(v)},ab=()=>fin(no,'stop'),all=setTimeout(()=>fin(no,'busy'),STOP);signal.addEventListener('abort',ab);
+  const next=()=>{clearTimeout(tm);if(end||i>=MODELS.length)return;const c=new AbortController();ctls.push(c);run++;
+    askOne(MODELS[i++],body,c.signal).then(a=>fin(ok,a),e=>{if(end)return;run--;if(e=='key')return fin(no,e);last=e;if(i<MODELS.length)next();else if(!run)fin(no,last)});
+    tm=setTimeout(next,SLOW)};
+  signal.aborted?ab():next()})}
+async function readOne(f,signal){const data=await small(f),body=JSON.stringify({contents:[{role:'user',parts:[{text:ASK},{inline_data:{mime_type:'image/jpeg',data}}]}],generationConfig:{responseMimeType:'application/json',thinkingConfig:{thinkingLevel:'low'}}});
+  for(let n=0;;n++)try{return await race(body,signal)}catch(e){if(e!='limit'||n==2||signal.aborted)throw e;await new Promise(r=>setTimeout(r,WAIT))}} // حد الدقيقة المجاني: يستنى ويكمّل
+const WAIT=20000;
 async function readPics(files){const day1=daily,me=ctl=new AbortController(),d=$('dScan');$('sT').textContent='بيقرا الصور';$('sS').textContent='سيب الصفحة مفتوحة لحد ما يخلص';$('sL').innerHTML='';$('sGo').hidden=true;err(d,'');d.showModal();
   const shots=[];let next=0,fail='';
   const work=async()=>{while(next<files.length&&!fail){const f=files[next++];
-    try{const a=await readOne(f,me.signal);if(me.signal.aborted)return;shots.push(a);$('sS').textContent=`اتقرا ${shots.length} من ${files.length} صورة، سيب الصفحة مفتوحة`}catch(e){if(me.signal.aborted)return;fail=fail||why[e]||why.odd}}};
-  await Promise.all([work(),work()]);if(me.signal.aborted)return;
+    try{const a=await readOne(f,me.signal);if(me.signal.aborted)return;shots.push(a);tick()}catch(e){if(me.signal.aborted)return;fail=fail||why[e]||why.odd}}};
+  const t0=Date.now(),tick=()=>{if(!me.signal.aborted)$('sS').textContent=`اتقرا ${shots.length} من ${files.length} صورة، ${Math.round((Date.now()-t0)/1000)} ثانية. سيب الصفحة مفتوحة`},clock=setInterval(tick,1000);tick();
+  await Promise.all([work(),work(),work()]);clearInterval(clock);if(me.signal.aborted)return;
   scan=compare(shots,fail||day1);scan.day=day1&&!fail;const blank=shots.filter(a=>!a.length).length;
   showScan(fail?`اتقرا ${shots.length} من ${files.length} صورة بس${day1?'':'، فمش هيتحسب مين سدد'}`:blank?blank+' صورة مفيهاش جدول واضح':'');if(fail)err(d,fail)}
 $('cam').onclick=()=>pick(true);$('fri').onclick=()=>pick(false);$(new Date().getDay()==5?'fri':'cam').className='main';
