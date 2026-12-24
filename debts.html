@@ -89,9 +89,23 @@ dialog label{display:block;margin-top:10px;font-size:14px}dialog .b{display:flex
 #dPick ol{margin:8px 0;padding-inline-start:22px;font-size:15px}#dPick a{color:var(--debt);font-weight:600}
 #ft{display:flex;flex-wrap:wrap;gap:8px;margin-top:36px;padding-top:16px;border-top:2px solid var(--ink)}#ft p{flex-basis:100%;margin:0;color:var(--mut);min-height:1.5em}
 </style>
-<dialog id="dPick"><form><h2 id="kT"></h2><ol><li>افتح <a href="https://claude.ai/artifact/CU5rme1HuR2bphK6pSiyio" target="_blank" rel="noopener">قارئ الصور</a> واختار الصور.</li><li>لما يخلّص، دوس «نسخ لبرنامج GitHub».</li><li>ارجع هنا والصق.</li></ol>
-<label for="pX">اللي اتنسخ من القارئ</label><textarea id="pX" dir="ltr"></textarea><p class="err" role="alert"></p>
-<div class="b"><button type="button" id="pT2">لصق</button><button class="go">راجع الفواتير</button><button type="button" class="x">إلغاء</button></div></form></dialog>
+<style>
+#dPick .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#dPick .two button{min-height:84px;font-size:18px}
+#kL{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:36vh;overflow:auto;margin-top:12px}#kL:empty{display:none}
+#kL button{position:relative;padding:0;height:84px;overflow:hidden}#kL img{width:100%;height:100%;object-fit:cover;display:block}#kL span{position:absolute;inset:auto 0 0;background:#000b;color:#fff;font-size:13px}
+#dPick [hidden]{display:none}#dPick details{margin-top:14px;border-top:1px solid var(--line);font-size:14px}#dPick summary{min-height:44px;display:flex;align-items:center;color:var(--mut);cursor:pointer}#dPick{max-height:92vh;overflow:auto}
+</style>
+<input id="pics" type="file" accept="image/*" multiple hidden aria-label="صور من الجاليري"><input id="shot" type="file" accept="image/*" capture="environment" hidden aria-label="تصوير بالكاميرا">
+<dialog id="dPick"><form><h2 id="kT"></h2>
+<div id="kSet" hidden><p>تجهيز مرة واحدة، وبعدها القراءة تشتغل هنا على كل الموبايلات.</p><ol><li>افتح <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">صفحة مفاتيح Google</a> بحساب Gmail.</li><li>دوس Create API key وانسخ المفتاح.</li><li>الصقه هنا واحفظ.</li></ol>
+<label for="gK">مفتاح Google</label><input id="gK" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"><p style="margin-top:8px">الصور هتتبعت لـGoogle عشان تتقرا. في الاستخدام المجاني Google ممكن تستخدمها في تحسين خدماتها، وفيها أسماء العملاء ومبالغهم.</p>
+<div class="b"><button type="button" class="go" id="gS">موافق، احفظ المفتاح</button><button type="button" id="gB" hidden>رجوع</button></div></div>
+<div id="kUse"><p id="kS" role="status"></p><div class="two"><button type="button" id="kC">الكاميرا</button><button type="button" id="kG">الجاليري</button></div><div id="kL"></div></div>
+<p class="err" role="alert"></p>
+<div class="b"><button class="go" id="kGo" hidden></button><button type="button" class="x">إلغاء</button></div>
+<details id="kO"><summary>خيارات تانية</summary><button type="button" id="gC">تغيير مفتاح Google</button>
+<label for="pX">أو الصق اللي اتنسخ من <a href="https://claude.ai/artifact/CU5rme1HuR2bphK6pSiyio" target="_blank" rel="noopener">القارئ القديم</a></label><textarea id="pX" dir="ltr"></textarea>
+<div class="b"><button type="button" id="pT2">لصق</button><button type="button" id="pR">راجع الفواتير</button></div></details></form></dialog>
 <dialog id="dCode"><form><h2>كود جديد للدخول</h2><p>اختاره إنت: من 6 لـ20، حروف إنجليزي أو أرقام. اللي داخلين قبل كده هيفضلوا داخلين.</p><label for="cN">الكود الجديد</label><input id="cN" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="err" id="cE" role="alert"></p><div class="b"><button class="go" id="cB">حفظ</button><button type="button" id="cX">إلغاء</button></div></form></dialog>
 <dialog id="dLog"><form><h2>مديونيات العملاء</h2><p>مرة واحدة بس على كل موبايل.</p><label for="lP">اكتب كود الدخول أو الصق اللينك</label><input id="lP" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="err" id="lE" role="alert"></p><div class="b"><button class="go" id="lB">دخول</button></div></form></dialog>
 <dialog id="dScan"><form><h2 id="sT"></h2><p id="sS" role="status"></p><div id="sL"></div><p class="err" role="alert"></p>
@@ -129,7 +143,9 @@ function stream(){const es=new EventSource(DB+'.json');
   const again=()=>{es.close();setTimeout(stream,5000)};es.addEventListener('cancel',again);es.addEventListener('auth_revoked',again);es.onerror=()=>{if(es.readyState==2)again()}}
 const db={doc:p=>{const [c,id]=p.split('/');return {set:async d=>{const s=await enc(key,p,d);await api(p,'PUT',s);S[c][id]=s;emit()},delete:async()=>{await api(p,'DELETE');delete S[c][id];emit()},onSnapshot:fn=>{subs.push({c,id,fn});emit()}}},collection:c=>({onSnapshot:fn=>{subs.push({c,fn});emit()}})};
 // ---- الدخول
-let go;const ready=new Promise(r=>go=r);window.app_={use:n=>n=='db'?ready:Promise.resolve(null)};
+let go;const ready=new Promise(r=>go=r);window.app_={use:n=>n=='db'?ready:Promise.resolve(null),
+// مفتاح قراءة الصور: محفوظ متشفّر زي باقي البيانات، فكل اللي معاه كود الدخول يقدر يقرا الصور
+ai:{get:async()=>{const s=await api('cfg/ai');return s?(await dec(key,'cfg/ai',s)).k:''},set:async k=>api('cfg/ai','PUT',await enc(key,'cfg/ai',{k}))}};
 function enter(){try{const c=JSON.parse(ls.get(CACHE));if(c)for(const k in S)S[k]=c[k]||{}}catch(e){}stream();go(db)}
 const say=t=>$('lE').textContent=t,bad=e=>e?.status==401||e?.status==403?'قاعدة Firebase رافضة الحفظ. لازم تضيف مسار customer_debts_v2 في Rules.':'مفيش اتصال بالبيانات، اتأكد من النت وجرّب تاني';
 let code='';
@@ -264,10 +280,52 @@ function showScan(note){const d=$('dScan'),L=scan.list;$('sT').textContent=L.len
   $('sL').innerHTML=[['paid','سددوا (مش ظاهرين في الصور)'],['ask','علّم عليهم لو سددوا فعلًا'],['new','جديد أو متغيّر']].map(([k,t])=>n(k)?`<h3>${t}</h3>`+L.map((x,i)=>x.kind==k?line(x,i):'').join(''):'').join('');
   $('sGo').hidden=!!scan.fail&&!L.length;$('sGo').textContent=scan.day?'حفظ':scan.fail?'حفظ اللي اتقرا بس':'حفظ وعمل التقرير';err(d,'');if(!d.open)d.showModal()}
 $('sL').onchange=e=>{scan.list[+e.target.id.slice(1)].on=e.target.checked};
-let daily=true;const pick=d=>{if(!can()||!okR)return toast('البيانات لسه مش متصلة، جرّب كمان لحظة');daily=d;$('kT').textContent=d?'صور النهارده':'جرد الأسبوع';$('pX').value='';err($('dPick'),'');$('dPick').showModal()};
+let daily=true,shotsQ=[],gkey=null;
+const setup=on=>{$('kSet').hidden=!on;$('kUse').hidden=on;$('gB').hidden=!gkey;$('kO').hidden=false;$('gK').value='';queue()};
+const pick=async d=>{if(!can()||!okR)return toast('البيانات لسه مش متصلة، جرّب كمان لحظة');daily=d;$('kT').textContent=d?'صور النهارده':'جرد الأسبوع';$('pX').value='';$('kO').open=false;err($('dPick'),'');
+  if(!gkey)try{gkey=await window.app_.ai.get()}catch(e){return toast('مفيش اتصال بالبيانات، جرّب تاني')}
+  setup(!gkey);if(!$('dPick').open)$('dPick').showModal()};
+function queue(){const n=shotsQ.length;$('kS').textContent=n?'ضيف صور كمان، أو ابدأ القراءة':daily?'صورة أو اتنين من فواتير النهارده':'كل الشاشات من أول فاتورة لآخر واحدة';
+  $('kL').innerHTML=shotsQ.map((x,i)=>`<button type="button" data-i="${i}" aria-label="شيل صورة ${i+1}"><img src="${x.u}" alt=""><span>شيل</span></button>`).join('');
+  $('kGo').hidden=!n||!$('kSet').hidden;$('kGo').textContent=n==1?'اقرا الصورة':`اقرا الـ${n} صور`}
+const push=l=>{for(const f of l)shotsQ.push({f,u:URL.createObjectURL(f)});queue()};
+$('kC').onclick=()=>$('shot').click();$('kG').onclick=()=>$('pics').click();
+$('shot').onchange=()=>{const l=[...$('shot').files];$('shot').value='';if($('dPick').open)push(l)};
+$('pics').onchange=()=>{const l=[...$('pics').files];$('pics').value='';if($('dPick').open)push(l)};
+$('kL').onclick=e=>{const b=e.target.closest('button');if(b){const [x]=shotsQ.splice(+b.dataset.i,1);URL.revokeObjectURL(x.u);queue()}};
+$('dPick').addEventListener('close',()=>{shotsQ.forEach(x=>URL.revokeObjectURL(x.u));shotsQ=[]});
+$('gC').onclick=()=>{$('kO').open=false;err($('dPick'),'');setup(true)};$('gB').onclick=()=>{err($('dPick'),'');setup(false)};
+$('gK').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('gS').click()}};
+$('gS').onclick=async()=>{const d=$('dPick'),k=$('gK').value.trim();if(!/^[\w.-]{20,300}$/.test(k))return err(d,'الصق المفتاح كله زي ما هو');
+  $('gS').disabled=true;err(d,'بيتأكد من المفتاح…');
+  try{const x=await fetch(G+'models?pageSize=1',{headers:{'x-goog-api-key':k}});if(!x.ok)throw x.status;try{await window.app_.ai.set(k)}catch(e){throw 'db'}gkey=k;err(d,'');setup(false);toast('المفتاح اتحفظ، اختار الصور')}
+  catch(e){err(d,e=='db'?'المفتاح سليم بس ماتحفظش، اتأكد من النت أو من Rules في Firebase':typeof e=='number'?(e==429||e>=500?'Google مشغولة، جرّب بعد شوية':'Google رفضت المفتاح، انسخه تاني أو اعمل واحد جديد'):'مفيش اتصال بـGoogle، اتأكد من النت')}
+  $('gS').disabled=false};
+const G='https://generativelanguage.googleapis.com/v1beta/',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite'];
+const ASK=`الصور دي لشاشة برنامج صيدلية اسمها "استلام مدفوعات لمبيعات محفوظة". اقرا كل صفوف الجدول الأمامي بس (اللي فيه أعمدة: كود، الاسم، المجموع، خصم، بعد الخصم، المدفوع بواسطة العميل، الباقي، التاريخ، الوقت)، بما فيها الصف الأصفر، وتجاهل أي جدول تاني ظاهر ورا النافذة. التاريخ مكتوب يوم/شهر/سنة. اقرا الأرقام رقم رقم بدقة وانقل الاسم زي ما هو مكتوب من غير تصحيح. لو صف مقصوص أو فيه خانة مش مقروءة، اكتبه برضه وحط null في الخانة اللي مش واضحة (حتى لو الكود)، وماتسيبش أي صف.
+رد بـ JSON array بس، كل صف: {"code":"1161752","name":"مثال","total":214.2,"paid":200,"rest":14.2,"date":"2026-10-26","time":"23:25"} حيث total هو "بعد الخصم". لو مفيش جدول رد [].`;
+const why={key:'Google رفضت المفتاح. افتح «خيارات تانية» وغيّره',limit:'خلص الحد المجاني من Google دلوقتي، جرّب بعد شوية',busy:'Google مشغولة، جرّب بعد شوية',net:'النت قطع، جرّب تاني',img:'فيه صورة مش بتفتح، جرّب JPG أو سكرين شوت',odd:'رد القراءة مش مفهوم، جرّب تاني'};
+// بيصغّر الصورة الكبيرة قبل الإرسال
+async function small(f){let b;try{b=await createImageBitmap(f)}catch(e){throw 'img'}const k=Math.min(1,3000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
+  const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!o)throw 'img';return new Promise((r,x)=>{const d=new FileReader();d.onload=()=>r(d.result.split(',')[1]);d.onerror=()=>x('img');d.readAsDataURL(o)})}
+async function readOne(f,signal){const data=await small(f),body=JSON.stringify({contents:[{role:'user',parts:[{text:ASK},{inline_data:{mime_type:'image/jpeg',data}}]}],generationConfig:{responseMimeType:'application/json'}});let last='busy';
+  for(const mo of MODELS){let x;try{x=await fetch(G+'models/'+mo+':generateContent',{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':gkey},body})}catch(e){throw 'net'}
+    if(!x.ok){const t=await x.text().catch(()=>'');if(x.status==401||x.status==403||x.status==400&&/API.?key/i.test(t))throw 'key';last=x.status==429?'limit':'busy';continue}
+    let j;try{j=await x.json()}catch(e){throw 'net'}const c=j.candidates?.[0],t=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+    if(c?.finishReason&&c.finishReason!='STOP'){last='odd';continue} // رد مقطوع معناه صفوف ناقصة
+    try{const a=JSON.parse(t.replace(/^\s*```(?:json)?|```\s*$/g,''));if(Array.isArray(a)&&a.every(r=>r&&typeof r=='object'))return a}catch(e){}last='odd'}
+  throw last}
+async function readPics(files){const day1=daily,me=ctl=new AbortController(),d=$('dScan');$('sT').textContent='بيقرا الصور';$('sS').textContent='سيب الصفحة مفتوحة لحد ما يخلص';$('sL').innerHTML='';$('sGo').hidden=true;err(d,'');d.showModal();
+  const shots=[];let next=0,fail='';
+  const work=async()=>{while(next<files.length&&!fail){const f=files[next++];
+    try{const a=await readOne(f,me.signal);if(me.signal.aborted)return;shots.push(a);$('sS').textContent=`اتقرا ${shots.length} من ${files.length} صورة، سيب الصفحة مفتوحة`}catch(e){if(me.signal.aborted)return;fail=fail||why[e]||why.odd}}};
+  await Promise.all([work(),work()]);if(me.signal.aborted)return;
+  scan=compare(shots,fail||day1);scan.day=day1&&!fail;const blank=shots.filter(a=>!a.length).length;
+  showScan(fail?`اتقرا ${shots.length} من ${files.length} صورة بس${day1?'':'، فمش هيتحسب مين سدد'}`:blank?blank+' صورة مفيهاش جدول واضح':'');if(fail)err(d,fail)}
 $('cam').onclick=()=>pick(true);$('fri').onclick=()=>pick(false);$(new Date().getDay()==5?'fri':'cam').className='main';
 $('pT2').onclick=async()=>{try{$('pX').value=await navigator.clipboard.readText();err($('dPick'),'')}catch(e){err($('dPick'),'دوس ضغطة طويلة في الخانة واختار لصق')}};
-$('dPick').firstChild.onsubmit=e=>{e.preventDefault();let j;try{j=JSON.parse($('pX').value.trim())}catch(x){}
+$('dPick').firstChild.onsubmit=e=>{e.preventDefault();const l=shotsQ.map(x=>x.f);if(!l.length||!gkey)return;$('dPick').close();readPics(l)};
+$('pR').onclick=()=>{let j;try{j=JSON.parse($('pX').value.trim())}catch(x){}
   if(!j||!j.debts||!Array.isArray(j.shots)||!j.shots.every(Array.isArray)||!j.shots.length)return err($('dPick'),'الكلام ده مش من قارئ الصور، انسخه تاني');
   const part=j.shots.length<j.total,d1=daily;$('dPick').close();$('pX').value='';
   scan=compare(j.shots,part||d1);scan.day=d1&&!part;const blank=j.shots.filter(a=>!a.length).length;showScan(part?'اتقرا '+j.shots.length+' من '+j.total+' صورة بس'+(d1?'':'، فمش هيتحسب مين سدد'):blank?blank+' صورة مفيهاش جدول واضح':'')};
